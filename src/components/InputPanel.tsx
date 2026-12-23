@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { byLabel } from '../algorithms/util';
-import { removeEdge, updateEdge, withEdge } from '../edit';
+import { emptyInstance, removeEdge, updateEdge, withEdge } from '../edit';
 import { EXAMPLES, randomInstance } from '../examples';
 import { autoLayout } from '../layout';
 import { LABEL, parseText, parseWeight, toText } from '../parse';
@@ -16,10 +16,11 @@ interface Props {
   errors: string[];
   onMst: (mst: MstAlgorithm) => void;
   onChange: (next: Instance, refit?: boolean) => void;
+  onTable: (next: Instance) => void;
   onHoverEdge: (id: string | null) => void;
 }
 
-export function InputPanel({ problem, mst, instance, errors, onMst, onChange, onHoverEdge }: Props) {
+export function InputPanel({ problem, mst, instance, errors, onMst, onChange, onTable, onHoverEdge }: Props) {
   const [tab, setTab] = useState<'table' | 'text'>('table');
   const [count, setCount] = useState('7');
   const labels = instance.graph.nodes.map((n) => n.id).sort(byLabel);
@@ -30,6 +31,7 @@ export function InputPanel({ problem, mst, instance, errors, onMst, onChange, on
     <aside className="panel input-panel" aria-label="Dữ liệu vào">
       <section>
         <h2>Dữ liệu vào</h2>
+        <h3>Tự nhập bên dưới, hoặc dùng mẫu có sẵn</h3>
         <div className="examples">
           {EXAMPLES[problem].map((e) => (
             <button key={e.name} onClick={() => onChange(e.make(), true)}>{e.name}</button>
@@ -68,8 +70,8 @@ export function InputPanel({ problem, mst, instance, errors, onMst, onChange, on
         </section>
       )}
 
-      {errors.length > 0 && (
-        <div className="notice error" role="alert">
+      {labels.length > 0 && errors.length > 0 && (
+        <div className={`notice ${instance.graph.edges.length ? 'error' : 'warn'}`} role="status">
           {errors.slice(0, 4).map((e) => <p key={e}>{e}</p>)}
         </div>
       )}
@@ -80,7 +82,7 @@ export function InputPanel({ problem, mst, instance, errors, onMst, onChange, on
           <button role="tab" aria-selected={tab === 'text'} onClick={() => setTab('text')}>Văn bản, tệp</button>
         </div>
         {tab === 'table' ? (
-          <EdgeTable problem={problem} instance={instance} onChange={onChange} onHoverEdge={onHoverEdge} />
+          <EdgeTable problem={problem} instance={instance} onChange={onChange} onTable={onTable} onHoverEdge={onHoverEdge} />
         ) : (
           <TextInput key={problem} problem={problem} instance={instance} onChange={onChange} />
         )}
@@ -116,7 +118,7 @@ function checkDraft(d: Draft, problem: Problem, instance: Instance): string | nu
   return null;
 }
 
-function EdgeTable({ problem, instance, onChange, onHoverEdge }: Only<'problem' | 'instance' | 'onChange' | 'onHoverEdge'>) {
+function EdgeTable({ problem, instance, onChange, onTable, onHoverEdge }: Only<'problem' | 'instance' | 'onChange' | 'onTable' | 'onHoverEdge'>) {
   const [error, setError] = useState<string | null>(null);
   const { graph } = instance;
   useEffect(() => setError(null), [graph.edges]);
@@ -137,7 +139,7 @@ function EdgeTable({ problem, instance, onChange, onHoverEdge }: Only<'problem' 
               const problemText = checkDraft(d, problem, instance);
               setError(problemText);
               if (problemText) return false;
-              onChange({ ...instance, graph: updateEdge(graph, { id: e.id, u: d.u.trim(), v: d.v.trim(), w: parseWeight(d.w)! }) });
+              onTable({ ...instance, graph: updateEdge(graph, { id: e.id, u: d.u.trim(), v: d.v.trim(), w: parseWeight(d.w)! }) });
               return true;
             }}
             onRemove={() => onChange({ ...instance, graph: removeEdge(graph, e.id) })}
@@ -151,14 +153,14 @@ function EdgeTable({ problem, instance, onChange, onHoverEdge }: Only<'problem' 
           if (problemText) return false;
           const u = d.u.trim();
           const v = d.v.trim();
-          onChange({ graph: withEdge(graph, u, v, parseWeight(d.w)!).graph, s: instance.s || u, t: instance.t || (problem === 'mst' ? '' : v) });
+          onTable({ graph: withEdge(graph, u, v, parseWeight(d.w)!).graph, s: instance.s || u, t: instance.t || (problem === 'mst' ? '' : v) });
           return true;
         }}
       />
       {error && <p className="field-error" role="alert">{error}</p>}
       <p className="muted count">{graph.nodes.length} đỉnh, {graph.edges.length} {problem === 'mst' ? 'cạnh' : 'cung'}. Nhập tên mới để tạo thêm đỉnh.</p>
       {graph.nodes.length > 0 && (
-        <button className="quiet" onClick={() => onChange({ graph: { nodes: [], edges: [] }, s: '', t: '' }, true)}>Xóa hết để nhập mới</button>
+        <button className="quiet" onClick={() => onChange(emptyInstance(), true)}>Xóa hết để nhập mới</button>
       )}
     </div>
   );

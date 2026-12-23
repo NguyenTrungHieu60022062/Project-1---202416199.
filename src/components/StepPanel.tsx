@@ -7,14 +7,18 @@ function Rich({ text }: { text: string }) {
   return <>{text.split('**').map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part))}</>;
 }
 
-export function StepPanel({ run, index, onSeek }: { run: Run | null; index: number; onSeek: (i: number) => void }) {
+export function StepPanel({ run, empty, index, onSeek }: { run: Run | null; empty: boolean; index: number; onSeek: (i: number) => void }) {
   const [tab, setTab] = useState<'step' | 'log'>('step');
   if (!run) {
     return (
       <aside className="panel step-panel" aria-label="Giải thích">
         <section>
-          <h2>Chưa chạy được</h2>
-          <p className="muted">Sửa các lỗi ở khung dữ liệu vào, phần mô phỏng sẽ tự cập nhật.</p>
+          <h2>{empty ? 'Chưa có đồ thị' : 'Chưa chạy được'}</h2>
+          <p className="muted">
+            {empty
+              ? 'Khi bạn nhập xong đồ thị, lời giải thích từng bước, mã giả và các bảng sẽ hiện ở đây.'
+              : 'Bổ sung dữ liệu theo thông báo ở khung dữ liệu vào, phần mô phỏng sẽ tự cập nhật.'}
+          </p>
         </section>
       </aside>
     );

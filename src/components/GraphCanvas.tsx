@@ -69,7 +69,12 @@ export function GraphCanvas(props: Props) {
   const showResidual = problem === 'flow' && residualView && !!step;
 
   const fit = () => {
-    if (!size.w || !graph.nodes.length) return;
+    if (!size.w) return;
+    if (!graph.nodes.length) {
+      touched.current = false;
+      setView({ x: 0, y: 0, k: 1 });
+      return;
+    }
     const xs = graph.nodes.map((n) => n.x);
     const ys = graph.nodes.map((n) => n.y);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
@@ -96,6 +101,7 @@ export function GraphCanvas(props: Props) {
   useEffect(() => {
     setSelection(null);
     setFrom(null);
+    setTool(graph.nodes.length ? 'move' : 'node');
   }, [fitKey]);
 
   const zoom = (factor: number, at?: { x: number; y: number }) => {
@@ -224,7 +230,8 @@ export function GraphCanvas(props: Props) {
       onChange({
         graph: withNode(graph, id, { x: Math.round(p.x), y: Math.round(p.y) }),
         s: instance.s || id,
-        t: directed && instance.s && !instance.t ? id : instance.t,
+        // Khi mới chỉ đặt đỉnh, đích t đi theo đỉnh vừa thêm.
+        t: directed && instance.s && (!t || (!graph.edges.length && t === graph.nodes.at(-1)!.id)) ? id : t,
       });
     } else setFrom(null);
   };
@@ -306,6 +313,13 @@ export function GraphCanvas(props: Props) {
           })}
         </g>
       </svg>
+
+      {!graph.nodes.length && (
+        <div className="empty">
+          <strong>Bấm vào đây để đặt đỉnh đầu tiên</strong>
+          <span>Đặt đủ các đỉnh rồi chọn "{directed ? 'Thêm cung' : 'Thêm cạnh'}" để nối. Bạn cũng có thể điền bảng hoặc dán văn bản ở khung dữ liệu vào.</span>
+        </div>
+      )}
 
       <div className="toolbar">
         <div className="segmented" role="group" aria-label="Công cụ vẽ">

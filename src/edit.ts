@@ -1,5 +1,7 @@
 import type { GEdge, Graph, Instance } from './types';
 
+export const emptyInstance = (): Instance => ({ graph: { nodes: [], edges: [] }, s: '', t: '' });
+
 export const nextNodeId = (graph: Graph): string => {
   const used = new Set(graph.nodes.map((n) => n.id));
   let i = 1;
