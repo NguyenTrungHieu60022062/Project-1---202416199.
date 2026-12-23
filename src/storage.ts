@@ -1,6 +1,6 @@
 import type { Instance, MstAlgorithm, Problem } from './types';
 
-const KEY = 'mo-phong-do-thi/1';
+const KEY = 'mo-phong-do-thi/2';
 
 interface Saved {
   problem: Problem;
@@ -9,7 +9,7 @@ interface Saved {
   instances: Record<Problem, Instance>;
 }
 
-/** Đồ thị đang làm được giữ lại trong trình duyệt; không đọc được thì bắt đầu lại từ ví dụ. */
+/** Đồ thị đang làm được giữ lại trong trình duyệt; không đọc được thì bắt đầu với khung trống. */
 export function load(): Saved | null {
   try {
     const data = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Saved | null;

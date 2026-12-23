@@ -5,7 +5,7 @@ import { Icon } from './components/Icon';
 import { InputPanel } from './components/InputPanel';
 import { Player } from './components/Player';
 import { StepPanel } from './components/StepPanel';
-import { EXAMPLES } from './examples';
+import { emptyInstance } from './edit';
 import { autoLayout } from './layout';
 import { load, save } from './storage';
 import type { Instance, MstAlgorithm, Problem } from './types';
@@ -27,7 +27,7 @@ export function App() {
     () => saved?.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'),
   );
   const [instances, setInstances] = useState<Record<Problem, Instance>>(
-    () => saved?.instances ?? { flow: EXAMPLES.flow[0].make(), path: EXAMPLES.path[0].make(), mst: EXAMPLES.mst[0].make() },
+    () => saved?.instances ?? { flow: emptyInstance(), path: emptyInstance(), mst: emptyInstance() },
   );
   const [history, setHistory] = useState<Record<Problem, Instance[]>>({ flow: [], path: [], mst: [] });
   const [fitKey, setFitKey] = useState(0);
@@ -35,6 +35,8 @@ export function App() {
   const [speed, setSpeed] = useState(1);
   const [playing, setPlaying] = useState(false);
   const layoutSeed = useRef(1);
+  /** Người dùng đã tự đặt vị trí đỉnh thì không tự xếp lại hình nữa. */
+  const placedByHand = useRef<Record<Problem, boolean>>({ flow: !!saved, path: !!saved, mst: !!saved });
 
   const instance = instances[problem];
   const errors = useMemo(() => validate(problem, instance), [problem, instance]);
@@ -69,7 +71,29 @@ export function App() {
   const change = (next: Instance, refit = false) => {
     setHistory((h) => ({ ...h, [problem]: [...h[problem].slice(-49), instance] }));
     setInstances((all) => ({ ...all, [problem]: next }));
-    if (refit) setFitKey((k) => k + 1);
+    if (refit) {
+      placedByHand.current[problem] = false;
+      setFitKey((k) => k + 1);
+    }
+  };
+
+  const changeOnCanvas = (next: Instance) => {
+    placedByHand.current[problem] = true;
+    change(next);
+  };
+
+  /** Nhập bằng bảng: có đỉnh mới thì xếp lại hình, trừ khi người dùng đã tự đặt vị trí. */
+  const changeInTable = (next: Instance) => {
+    const { graph, s, t } = next;
+    const grew = graph.nodes.length > instance.graph.nodes.length;
+    if (!grew) change(next);
+    else if (placedByHand.current[problem] && instance.graph.nodes.length) {
+      change(next);
+      setFitKey((k) => k + 1);
+    } else {
+      const nodes = autoLayout(graph.nodes.map((n) => n.id), graph.edges, problem === 'mst' ? {} : { s, t });
+      change({ ...next, graph: { ...graph, nodes } }, true);
+    }
   };
 
   const undo = () => {
@@ -77,14 +101,17 @@ export function App() {
     if (!previous) return;
     setHistory((h) => ({ ...h, [problem]: h[problem].slice(0, -1) }));
     setInstances((all) => ({ ...all, [problem]: previous }));
-    setFitKey((k) => k + 1);
+    // Hoàn tác một thao tác nhỏ thì giữ nguyên khung nhìn và công cụ đang dùng.
+    if (Math.abs(previous.graph.nodes.length - instance.graph.nodes.length) > 1) setFitKey((k) => k + 1);
   };
 
-  const move = (id: string, x: number, y: number) =>
+  const move = (id: string, x: number, y: number) => {
+    placedByHand.current[problem] = true;
     setInstances((all) => {
       const { graph } = all[problem];
       return { ...all, [problem]: { ...all[problem], graph: { ...graph, nodes: graph.nodes.map((n) => (n.id === id ? { id, x, y } : n)) } } };
     });
+  };
 
   const relayout = () => {
     layoutSeed.current += 1;
@@ -146,7 +173,7 @@ export function App() {
           <Icon name="theme" />
         </button>
       </header>
-      <InputPanel problem={problem} mst={mst} instance={instance} errors={errors} onMst={setMst} onChange={change} onHoverEdge={setHoverEdge} />
+      <InputPanel problem={problem} mst={mst} instance={instance} errors={errors} onMst={setMst} onChange={change} onTable={changeInTable} onHoverEdge={setHoverEdge} />
       <main>
         <GraphCanvas
           problem={problem}
@@ -157,13 +184,13 @@ export function App() {
           fitKey={fitKey}
           hoverEdge={hoverEdge}
           canUndo={history[problem].length > 0}
-          onChange={change}
+          onChange={changeOnCanvas}
           onMove={move}
           onUndo={undo}
           onRelayout={relayout}
         />
       </main>
-      <StepPanel run={run} index={index} onSeek={manualSeek} />
+      <StepPanel run={run} empty={!instance.graph.nodes.length} index={index} onSeek={manualSeek} />
       <Player steps={run?.steps ?? []} index={index} playing={playing} speed={speed} onSeek={manualSeek} onPlay={play} onSpeed={setSpeed} />
     </div>
   );

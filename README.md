@@ -10,9 +10,11 @@
 
 ## Chạy ứng dụng
 
-Cần Node.js 22 trở lên.
+Cần Node.js 22.12 trở lên. Trên Windows phải đặt tên thư mục khi clone, vì tên kho mã kết thúc bằng dấu chấm:
 
 ```bash
+git clone https://github.com/NguyenTrungHieu60022062/Project-1---202416199..git Project-1-202416199
+cd Project-1-202416199
 npm install
 npm run build     # tạo dist/index.html
 ```
@@ -22,6 +24,8 @@ Mở `dist/index.html` bằng trình duyệt. Tệp này chứa toàn bộ ứng
 Khi phát triển, dùng `npm run dev`. Chạy kiểm thử bằng `npm test`.
 
 ## Nhập số liệu
+
+Ứng dụng mở với khung trống để bạn tự tạo đồ thị. Đồ thị đang làm được giữ lại trong trình duyệt cho lần mở sau.
 
 - **Vẽ:** chọn "Thêm đỉnh" hoặc "Thêm cung" trên khung vẽ. Bấm vào đỉnh hoặc cạnh để sửa và xóa.
 - **Bảng:** nhập u, v và trọng số rồi nhấn Enter.
